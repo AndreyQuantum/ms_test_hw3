@@ -206,7 +206,7 @@ def send_notification_email(email: str, booking_details: dict) -> bool:
     
     try:
         server = smtplib.SMTP('localhost', timeout=5)
-        server.sendmail("noreply@ com", email, body)
+        server.sendmail("noreply@booking.com", email, body)
         server.quit()
         return True
     except (smtplib.SMTPException, ConnectionError, OSError) as e:
@@ -231,7 +231,7 @@ def test_send_notification_email_success(mock_smtp, email, expected):
     result =  send_notification_email(email, "test details")
     
     mock_smtp.assert_called_once_with('localhost', timeout=5)
-    mock_smtp.return_value.sendmail.assert_called_once_with("noreply@ com", email, 'Детали вашего бронирования:\ntest details')
+    mock_smtp.return_value.sendmail.assert_called_once_with("noreply@booking.com", email, 'Детали вашего бронирования:\ntest details')
     mock_smtp.return_value.quit.assert_called_once()
     assert result is True
 

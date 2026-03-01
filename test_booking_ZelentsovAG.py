@@ -230,7 +230,7 @@ def test_generate_booking_ref_uniqueness():
 def test_send_notification_email_success(mock_smtp, email, expected):
     """
     Проверяет функцию send_notification_email на успешную отправку письма.
-    Использует mock для smtplib.SMTP, чтобы не отправлять реальные письма.
+    Делаем mock для smtplib.SMTP, чтобы не отправлять реальные письма.
     Проверяет правильность вызова методов SMTP клиента (соединение, sendmail с правильными аргументами, quit)
     и возвращаемое значение (True при успехе).
     """

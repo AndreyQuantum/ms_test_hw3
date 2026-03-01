@@ -39,6 +39,27 @@ def calc_price(base_price: float, discount: float, count: int) -> float:
         # Обработка переполнения для очень больших чисел
         return float('inf')
 
+@pytest.mark.parametrize("base_price, discount, count, expected", [
+    (100, 10, 2, 180.0),
+    (100, 0, 2, 200.0),
+    (100, 10, 0, 0.0),
+    (100, -10, 2, 200.0),
+    (100, 110, 2, 0.0),
+    (1e10, 10, 2, 1.8e10),
+    (-100, 10, 2, ValueError),
+])
+def test_calc_price_basic(base_price, discount, count, expected):
+    """
+    Проверяет функцию calc_price с различными комбинациями цены, скидки и количества.
+    Проверяются обычные расчеты, нулевые значения, отрицательная скидка (игнорируется), 
+    скидка больше 100% (цена становится 0), большие числа и отрицательная базовая цена (вызывает ValueError).
+    """
+    if isinstance(expected, type) and issubclass(expected, Exception):
+        with pytest.raises(expected):
+             calc_price(base_price, discount, count)
+    else:
+        result =  calc_price(base_price, discount, count)
+        assert result == expected
 
 def check_availability(event_id: int, seats_requested: int) -> bool:
     """
@@ -61,6 +82,25 @@ def check_availability(event_id: int, seats_requested: int) -> bool:
     
     return available >= seats_requested
 
+@pytest.mark.parametrize("event_id, seats_requested, expected", [
+    (1, 10, True),
+    (1, 20, True),
+    (2, 10, False),
+    (1, 0, ValueError),
+    (4, 10, ValueError),
+])
+def test_check_availability(event_id, seats_requested, expected):
+    """
+    Проверяет функцию check_availability для проверки доступности мест на мероприятии.
+    Проверяет наличие достаточного количества мест, нехватку мест, запрос 0 мест (вызывает ValueError) 
+    и несуществующее событие (вызывает ValueError).
+    """
+    if isinstance(expected, type) and issubclass(expected, Exception):
+        with pytest.raises(expected):
+             check_availability(event_id, seats_requested)
+    else:
+        result =  check_availability(event_id, seats_requested)
+        assert result == expected
 
 # Мок-репозиторий промокодов
 _MOCK_PROMO_DB = {
@@ -87,90 +127,6 @@ def apply_promo_code(order_id: int, promo_code: str) -> bool:
     promo["used"] += 1
     return True
 
-
-# Множество для хранения уже сгенерированных референсов (имитация уникальности в БД)
-_generated_refs = set()
-
-def generate_booking_ref(user_id: int, event_id: int) -> str:
-    """
-    Генерирует уникальный код/референс бронирования на основе идентификаторов пользователя и события.
-    """
-    global _generated_refs
-    if user_id <= 0 or event_id <= 0:
-        raise ValueError("Идентификаторы пользователя и события должны быть больше 0")
-    # Генерируем случайный суффикс
-    random_suffix = str(uuid.uuid4()).split('-')[0].upper()
-    ref = f"BOOK-{user_id}-{event_id}-{random_suffix}"
-    
-    _generated_refs.add(ref)
-    return ref
-
-
-def send_notification_email(email: str, booking_details: dict) -> bool:
-    """
-    Отправляет уведомление на почту при успешном бронировании/оплате.
-    """
-    if not email or "@" not in email:
-        return False
-        
-    body = f"Детали вашего бронирования:\n{booking_details}"
-    
-    try:
-        server = smtplib.SMTP('localhost', timeout=5)
-        server.sendmail("noreply@ com", email, body)
-        server.quit()
-        return True
-    except (smtplib.SMTPException, ConnectionError, OSError) as e:
-        print(f"Ошибка при отправке письма на {email}: недоступность почтового сервера или проблема с сетью ({e})")
-        return False
-    except Exception as e:
-        print(f"Непредвиденная ошибка при отправке письма на {email}: {e}")
-        return False
-
-
-
-@pytest.mark.parametrize("base_price, discount, count, expected", [
-    (100, 10, 2, 180.0),
-    (100, 0, 2, 200.0),
-    (100, 10, 0, 0.0),
-    (100, -10, 2, 200.0),
-    (100, 110, 2, 0.0),
-    (1e10, 10, 2, 1.8e10),
-    (-100, 10, 2, ValueError),
-])
-def test_calc_price_basic(base_price, discount, count, expected):
-    """
-    Проверяет функцию calc_price с различными комбинациями цены, скидки и количества.
-    Проверяются обычные расчеты, нулевые значения, отрицательная скидка (игнорируется), 
-    скидка больше 100% (цена становится 0), большие числа и отрицательная базовая цена (вызывает ValueError).
-    """
-    if isinstance(expected, type) and issubclass(expected, Exception):
-        with pytest.raises(expected):
-             calc_price(base_price, discount, count)
-    else:
-        result =  calc_price(base_price, discount, count)
-        assert result == expected
-
-@pytest.mark.parametrize("event_id, seats_requested, expected", [
-    (1, 10, True),
-    (1, 20, True),
-    (2, 10, False),
-    (1, 0, ValueError),
-    (4, 10, ValueError),
-])
-def test_check_availability(event_id, seats_requested, expected):
-    """
-    Проверяет функцию check_availability для проверки доступности мест на мероприятии.
-    Проверяет наличие достаточного количества мест, нехватку мест, запрос 0 мест (вызывает ValueError) 
-    и несуществующее событие (вызывает ValueError).
-    """
-    if isinstance(expected, type) and issubclass(expected, Exception):
-        with pytest.raises(expected):
-             check_availability(event_id, seats_requested)
-    else:
-        result =  check_availability(event_id, seats_requested)
-        assert result == expected
-
 @pytest.mark.parametrize("event_id, promo_code, expected", [
     (1, "SALE10", True),
     (49, "SALE10", True),
@@ -190,6 +146,23 @@ def test_apply_promo_code(event_id, promo_code, expected):
     else:
         result =  apply_promo_code(event_id, promo_code)
         assert result == expected
+
+# Множество для хранения уже сгенерированных референсов (имитация уникальности в БД)
+_generated_refs = set()
+
+def generate_booking_ref(user_id: int, event_id: int) -> str:
+    """
+    Генерирует уникальный код/референс бронирования на основе идентификаторов пользователя и события.
+    """
+    global _generated_refs
+    if user_id <= 0 or event_id <= 0:
+        raise ValueError("Идентификаторы пользователя и события должны быть больше 0")
+    # Генерируем случайный суффикс
+    random_suffix = str(uuid.uuid4()).split('-')[0].upper()
+    ref = f"BOOK-{user_id}-{event_id}-{random_suffix}"
+    
+    _generated_refs.add(ref)
+    return ref
 
 @pytest.mark.parametrize("event_id, seats_requested, expected", [
     (1, 2, "BOOK-1-2-"),
@@ -222,6 +195,27 @@ def test_generate_booking_ref_uniqueness():
     ref2 =  generate_booking_ref(1, 2)
     assert ref1 != ref2
 
+def send_notification_email(email: str, booking_details: dict) -> bool:
+    """
+    Отправляет уведомление на почту при успешном бронировании/оплате.
+    """
+    if not email or "@" not in email:
+        return False
+        
+    body = f"Детали вашего бронирования:\n{booking_details}"
+    
+    try:
+        server = smtplib.SMTP('localhost', timeout=5)
+        server.sendmail("noreply@ com", email, body)
+        server.quit()
+        return True
+    except (smtplib.SMTPException, ConnectionError, OSError) as e:
+        print(f"Ошибка при отправке письма на {email}: недоступность почтового сервера или проблема с сетью ({e})")
+        return False
+    except Exception as e:
+        print(f"Непредвиденная ошибка при отправке письма на {email}: {e}")
+        return False
+
 @patch('smtplib.SMTP')
 @pytest.mark.parametrize("email, expected", [
     ("test@example.com", True),
@@ -240,6 +234,7 @@ def test_send_notification_email_success(mock_smtp, email, expected):
     mock_smtp.return_value.sendmail.assert_called_once_with("noreply@ com", email, 'Детали вашего бронирования:\ntest details')
     mock_smtp.return_value.quit.assert_called_once()
     assert result is True
+
 
 
 @patch('smtplib.SMTP')
